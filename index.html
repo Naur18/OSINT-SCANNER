@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSINT Scanner - ZATCA</title>
+<link rel="icon" href="icon.png" type="image/png">
+<style>
+:root {
+  --zatca-blue-dark: #0996D4;
+  --zatca-blue-medium: rgb(32, 83, 164);
+  --zatca-blue-light: rgb(9, 150, 212);
+  --zatca-teal: rgb(79, 187, 189);
+  --zatca-green: rgb(98, 179, 79);
+  --zatca-gray-dark: rgb(87, 87, 86);
+  --zatca-gray-light: rgb(188, 188, 187);
+  --white: #ffffff;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 100%);
+  min-height: 100vh;
+  padding: 2rem 1rem;
+  position: relative;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  top: -50%;
+  right: -10%;
+  width: 80%;
+  height: 150%;
+  background: linear-gradient(135deg, 
+    transparent 0%, 
+    rgba(9, 150, 212, 0.25) 25%,
+    rgba(79, 187, 189, 0.3) 50%,
+    transparent 75%
+  );
+  transform: rotate(-15deg);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.container {
+  max-width: 1000px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+}
+
+.header {
+  background: var(--white);
+  border-radius: 16px;
+  padding: 2rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 2px 12px rgba(29, 55, 97, 0.08);
+  border-left: 4px solid var(--zatca-blue-medium);
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.logo-container {
+  flex-shrink: 0;
+}
+
+.logo-container img {
+  height: 80px;
+  width: auto;
+  object-fit: contain;
+}
+
+.header-content {
+  flex: 1;
+}
+
+.header h1 {
+  font-size: 1.5rem;
+  color: #0996D4;
+  font-weight: 700;
+  margin-bottom: 0.3rem;
+}
+
+.header .subtitle {
+  font-size: 0.875rem;
+  color: var(--zatca-gray-dark);
+}
+
+.form-container {
+  background: var(--white);
+  border-radius: 16px;
+  padding: 2rem;
+  box-shadow: 0 4px 16px rgba(29, 55, 97, 0.1);
+  margin-bottom: 2rem;
+}
+
+.form-grid {
+  display: grid;
+  gap: 1.5rem;
+}
+
+label {
+  display: block;
+  color: var(--zatca-blue-dark);
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  font-size: 0.95rem;
+}
+
+input[type=text],
+input[type=number] {
+  width: 100%;
+  padding: 0.875rem 1rem;
+  border: 2px solid var(--zatca-gray-light);
+  border-radius: 10px;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+  background: #f8f9fb;
+}
+
+input[type=text]:focus,
+input[type=number]:focus {
+  outline: none;
+  border-color: var(--zatca-blue-medium);
+  background: var(--white);
+  box-shadow: 0 0 0 3px rgba(32, 83, 164, 0.1);
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1.25rem;
+}
+
+.checkbox-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.checkbox-group label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 500;
+  color: var(--zatca-gray-dark);
+  cursor: pointer;
+  margin: 0;
+}
+
+input[type=checkbox] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: var(--zatca-blue-medium);
+}
+
+.btn {
+  padding: 0.875rem 2rem;
+  background: linear-gradient(135deg, #0996D4 0%, #4FBBBB 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(32, 83, 164, 0.3);
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(32, 83, 164, 0.4);
+}
+
+.btn:disabled {
+  background: linear-gradient(135deg, #adb5bd 0%, #6c757d 100%);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.btn-secondary {
+  background: linear-gradient(135deg, rgb(29, 55, 97) 0%, rgb(32, 83, 164) 100%);
+  margin-left: 0.75rem;
+}
+
+#loading {
+  display: none;
+  background: linear-gradient(135deg, rgba(79, 187, 189, 0.08) 0%, rgba(9, 150, 212, 0.08) 100%);
+  border: 2px solid var(--zatca-teal);
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin-bottom: 2rem;
+  text-align: center;
+  color: var(--zatca-blue-medium);
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+#error {
+  display: none;
+  background: linear-gradient(135deg, rgba(232, 74, 65, 0.08) 0%, rgba(232, 74, 65, 0.05) 100%);
+  border: 2px solid #e84a41;
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin-bottom: 2rem;
+  color: #c53030;
+  font-weight: 500;
+}
+
+.results-header {
+  background: linear-gradient(135deg, #0996D4 0%, #4FBBBB 100%);
+  color: white;
+  padding: 2rem;
+  border-radius: 12px;
+  margin-bottom: 2rem;
+  box-shadow: 0 4px 20px rgba(32, 83, 164, 0.2);
+}
+
+.results-header h2 {
+  margin: 0 0 1rem 0;
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+
+.results-meta {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  font-size: 0.875rem;
+}
+
+.results-meta span {
+  background: rgba(255, 255, 255, 0.2);
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  backdrop-filter: blur(10px);
+}
+
+.section {
+  background: var(--white);
+  border-radius: 16px;
+  padding: 2rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 4px 16px rgba(29, 55, 97, 0.1);
+}
+
+.section h3 {
+  margin: 0 0 1.5rem 0;
+  color: var(--zatca-blue-dark);
+  font-size: 1.4rem;
+  font-weight: 600;
+  padding-bottom: 1rem;
+  border-bottom: 3px solid var(--zatca-blue-light);
+}
+
+.subsection {
+  margin: 1.5rem 0;
+}
+
+.subsection h4 {
+  color: var(--zatca-blue-dark);
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.item-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.item {
+  background: #f8f9fb;
+  padding: 1rem 1.25rem;
+  border-radius: 8px;
+  border-left: 4px solid var(--zatca-blue-light);
+  font-family: 'Courier New', monospace;
+  font-size: 0.875rem;
+  word-break: break-all;
+  transition: all 0.2s;
+}
+
+.item:hover {
+  background: #ffffff;
+  transform: translateX(5px);
+  box-shadow: 0 2px 8px rgba(29, 55, 97, 0.08);
+}
+
+.item a {
+  color: var(--zatca-blue-medium);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.item a:hover {
+  text-decoration: underline;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  background: var(--zatca-blue-medium);
+  color: white;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.badge-success {
+  background: var(--zatca-green);
+}
+
+.empty-state {
+  text-align: center;
+  padding: 3rem 2rem;
+  color: var(--zatca-gray-dark);
+}
+
+.empty-state-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  opacity: 0.5;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+}
+
+@media (max-width: 768px) {
+  body {
+    padding: 1rem 0.5rem;
+  }
+
+  .header {
+    flex-direction: column;
+    text-align: center;
+    padding: 1.5rem;
+  }
+
+  .logo-container img {
+    height: 110px;
+  }
+
+  .header h1 {
+    font-size: 1.3rem;
+  }
+
+  .form-container,
+  .section {
+    padding: 1.5rem;
+  }
+
+  .controls {
+    grid-template-columns: 1fr;
+  }
+
+  .btn-secondary {
+    margin-left: 0;
+    margin-top: 0.5rem;
+  }
+
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="logo-container">
+      <img src="logo.png" alt="ZATCA Logo">
+    </div>
+    <div class="header-content">
+      <h1>OSINT Scanner</h1>
+      <p class="subtitle">Open Source Intelligence Training Tool - Security Awareness Platform</p>
+    </div>
+  </div>
+
+  <div class="form-container">
+    <div class="form-grid">
+      <div>
+        <label>Email / Domain</label>
+        <input type="text" id="emailInput" placeholder="user@example.com or domain.com">
+      </div>
+
+      <div class="controls">
+        <div>
+          <label>Sources (optional)</label>
+          <input type="text" id="sourcesInput" placeholder="bing,baidu,duckduckgo,crtsh">
+        </div>
+        <div>
+          <label>Result Limit</label>
+          <input type="number" id="limitInput" value="100" min="1" max="1000">
+        </div>
+      </div>
+
+      <div>
+        <label>Advanced Options</label>
+        <div class="checkbox-group">
+          <label><input type="checkbox" id="bruteForce"> Brute Force</label>
+          <label><input type="checkbox" id="tldExpand"> TLD Expansion</label>
+          <label><input type="checkbox" id="reverseDns"> Reverse DNS Lookup</label>
+        </div>
+      </div>
+
+      <div style="margin-top: 1rem;">
+        <button type="button" class="btn" id="scanBtn">Start Scan</button>
+        <button type="button" class="btn btn-secondary" id="clearBtn">Clear Form</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="loading">Scanning in progress... This may take up to 3 minutes.</div>
+  <div id="error"></div>
+  <div id="results"></div>
+</div>
+
+<script>
+const apiBase = "http://localhost:8000";
+
+window.addEventListener('submit', function(e) {
+  e.preventDefault();
+  return false;
+});
+
+window.addEventListener('unhandledrejection', function(event) {
+  console.error('UNHANDLED REJECTION:', event.reason);
+  event.preventDefault();
+});
+
+let scanInProgress = false;
+window.addEventListener('beforeunload', function(e) {
+  if (scanInProgress) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+
+document.addEventListener("DOMContentLoaded", function() {
+  const scanBtn = document.getElementById("scanBtn");
+  const clearBtn = document.getElementById("clearBtn");
+  const emailInput = document.getElementById("emailInput");
+
+  emailInput.addEventListener("keypress", function(e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      scanBtn.click();
+    }
+  });
+
+  scanBtn.addEventListener("click", async function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const email = document.getElementById("emailInput").value.trim();
+    if(!email) {
+      alert("Please provide an email or domain.");
+      return;
+    }
+
+    const payload = {
+      email: email,
+      sources: document.getElementById("sourcesInput").value.trim() || null,
+      limit: parseInt(document.getElementById("limitInput").value, 10) || 100,
+      brute_force: document.getElementById("bruteForce").checked,
+      tld_expand: document.getElementById("tldExpand").checked,
+      reverse_dns: document.getElementById("reverseDns").checked
+    };
+
+    resetResults();
+    scanBtn.disabled = true;
+    scanBtn.textContent = "Scanning...";
+    scanInProgress = true;
+    
+    try {
+      await startScan(payload);
+    } catch(err) {
+      console.error("Scan failed:", err);
+      showError(err.message);
+    } finally {
+      scanBtn.disabled = false;
+      scanBtn.textContent = "Start Scan";
+      scanInProgress = false;
+    }
+  });
+
+  clearBtn.addEventListener("click", function() {
+    document.getElementById("emailInput").value = "";
+    document.getElementById("sourcesInput").value = "";
+    document.getElementById("limitInput").value = 100;
+    document.getElementById("bruteForce").checked = false;
+    document.getElementById("tldExpand").checked = false;
+    document.getElementById("reverseDns").checked = false;
+    resetResults();
+  });
+});
+
+function setLoading(loading){ 
+  document.getElementById("loading").style.display = loading ? "block" : "none"; 
+}
+
+function resetResults(){ 
+  document.getElementById("results").innerHTML = ""; 
+  document.getElementById("error").style.display = "none"; 
+}
+
+function showError(msg){ 
+  const e = document.getElementById("error"); 
+  e.textContent = "Error: " + msg; 
+  e.style.display = "block"; 
+}
+
+async function startScan(body){
+  setLoading(true);
+  
+  try {
+    const res = await fetch(apiBase + "/scan", { 
+      method: "POST", 
+      headers: {"Content-Type": "application/json"}, 
+      body: JSON.stringify(body),
+      mode: 'cors',
+      cache: 'no-cache'
+    });
+    
+    const text = await res.text();
+    
+    if (!res.ok) {
+      throw new Error("HTTP " + res.status + ": " + text);
+    }
+    
+    const data = JSON.parse(text);
+    displayResults(data);
+    
+  } catch(err){ 
+    console.error("Scan error:", err);
+    throw err;
+  } finally{ 
+    setLoading(false); 
+  }
+}
+
+function parseHarvesterOutput(raw) {
+  const results = {
+    emails: new Set(),
+    hosts: new Set(),
+    ips: new Set(),
+    people: new Set()
+  };
+
+  if (!raw) return results;
+
+  const lines = raw.split('\n');
+  let currentSection = null;
+
+  for (let line of lines) {
+    line = line.trim();
+    
+    if (line.includes('Emails found:') || line.includes('[*] Emails found:')) {
+      currentSection = 'emails';
+      continue;
+    } else if (line.includes('Hosts found:') || line.includes('[*] Hosts found:')) {
+      currentSection = 'hosts';
+      continue;
+    } else if (line.includes('IPs found:') || line.includes('[*] IPs found:')) {
+      currentSection = 'ips';
+      continue;
+    } else if (line.includes('People found:') || line.includes('Interesting names:')) {
+      currentSection = 'people';
+      continue;
+    }
+
+    if (!line || line.startsWith('*') || line.startsWith('-') || 
+        line.startsWith('[') || line.includes('theHarvester') ||
+        line.includes('Read proxies')) {
+      continue;
+    }
+
+    if (currentSection === 'emails' && line.includes('@')) {
+      results.emails.add(line);
+    } else if (currentSection === 'hosts' && line.includes('.')) {
+      results.hosts.add(line);
+    } else if (currentSection === 'ips' && /\d+\.\d+\.\d+\.\d+/.test(line)) {
+      results.ips.add(line);
+    } else if (currentSection === 'people' && line.length > 2) {
+      results.people.add(line);
+    }
+  }
+
+  return {
+    emails: Array.from(results.emails),
+    hosts: Array.from(results.hosts),
+    ips: Array.from(results.ips),
+    people: Array.from(results.people)
+  };
+}
+
+function parseSherlockOutput(raw) {
+  const results = [];
+  
+  if (!raw) return results;
+
+  const lines = raw.split('\n');
+  
+  for (let line of lines) {
+    line = line.trim();
+    
+    const match = line.match(/\[\+\]\s+([^:]+):\s+(https?:\/\/[^\s]+)/);
+    if (match) {
+      results.push({
+        platform: match[1].trim(),
+        url: match[2].trim()
+      });
+    }
+  }
+
+  return results;
+}
+
+function displayResults(data){
+  const resultsDiv = document.getElementById("results");
+  resultsDiv.innerHTML = "";
+
+  const header = document.createElement("div");
+  header.className = "results-header";
+  header.innerHTML = `
+    <h2>Scan Results</h2>
+    <div class="results-meta">
+      <span>Target: ${data.target || "N/A"}</span>
+      <span>Username: ${data.username || "N/A"}</span>
+      <span>Duration: ${data.duration_seconds}s</span>
+    </div>
+  `;
+  resultsDiv.appendChild(header);
+
+  if (data.harvester && data.harvester.raw) {
+    const harvesterData = parseHarvesterOutput(data.harvester.raw);
+    const harvesterSection = createHarvesterSection(harvesterData);
+    resultsDiv.appendChild(harvesterSection);
+  }
+
+  if (data.sherlock && data.sherlock.raw) {
+    const sherlockData = parseSherlockOutput(data.sherlock.raw);
+    const sherlockSection = createSherlockSection(sherlockData);
+    resultsDiv.appendChild(sherlockSection);
+  }
+}
+
+function createHarvesterSection(data) {
+  const section = document.createElement("div");
+  section.className = "section";
+  
+  const title = document.createElement("h3");
+  title.innerHTML = "theHarvester Results";
+  section.appendChild(title);
+
+  const grid = document.createElement("div");
+  grid.className = "grid-2";
+
+  grid.appendChild(createSubsection("Emails", data.emails, false));
+  grid.appendChild(createSubsection("Hosts", data.hosts, false));
+  grid.appendChild(createSubsection("IP Addresses", data.ips, false));
+  grid.appendChild(createSubsection("People", data.people, false));
+
+  section.appendChild(grid);
+  return section;
+}
+
+function createSherlockSection(data) {
+  const section = document.createElement("div");
+  section.className = "section";
+  
+  const title = document.createElement("h3");
+  title.innerHTML = `Sherlock Results <span class="badge badge-success">${data.length} found</span>`;
+  section.appendChild(title);
+
+  if (data.length === 0) {
+    section.appendChild(createEmptyState("No social media profiles found"));
+    return section;
+  }
+
+  const list = document.createElement("div");
+  list.className = "item-list";
+
+  data.forEach(item => {
+    const itemDiv = document.createElement("div");
+    itemDiv.className = "item";
+    itemDiv.innerHTML = `
+      <strong>${item.platform}</strong><br>
+      <a href="${item.url}" target="_blank" rel="noopener">${item.url}</a>
+    `;
+    list.appendChild(itemDiv);
+  });
+
+  section.appendChild(list);
+  return section;
+}
+
+function createSubsection(title, items, isLink = false) {
+  const div = document.createElement("div");
+  div.className = "subsection";
+  
+  const heading = document.createElement("h4");
+  heading.innerHTML = `${title} <span class="badge">${items.length}</span>`;
+  div.appendChild(heading);
+
+  if (items.length === 0) {
+    div.appendChild(createEmptyState("No data found"));
+    return div;
+  }
+
+  const list = document.createElement("div");
+  list.className = "item-list";
+
+  items.forEach(item => {
+    const itemDiv = document.createElement("div");
+    itemDiv.className = "item";
+    itemDiv.textContent = item;
+    list.appendChild(itemDiv);
+  });
+
+  div.appendChild(list);
+  return div;
+}
+
+function createEmptyState(message) {
+  const div = document.createElement("div");
+  div.className = "empty-state";
+  div.innerHTML = `
+    <div class="empty-state-icon">📭</div>
+    <p>${message}</p>
+  `;
+  return div;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OSINT Training Exercise - ZATCA</title>
+<link rel="icon" href="icon.png" type="image/png">
+<style>
+:root {
+  --zatca-blue-dark: #0996D4;
+  --zatca-blue-medium: rgb(32, 83, 164);
+  --zatca-blue-light: rgb(9, 150, 212);
+  --zatca-teal: rgb(79, 187, 189);
+  --zatca-green: rgb(98, 179, 79);
+  --zatca-gray-dark: rgb(87, 87, 86);
+  --zatca-gray-light: rgb(188, 188, 187);
+  --white: #ffffff;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 100%);
+  min-height: 100vh;
+  padding: 2rem 1rem;
+  position: relative;
+  line-height: 1.6;
+  transition: direction 0.3s ease;
+}
+
+body[dir="rtl"] {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  top: -50%;
+  right: -10%;
+  width: 80%;
+  height: 150%;
+  background: linear-gradient(135deg, 
+    transparent 0%, 
+    rgba(9, 150, 212, 0.25) 25%,
+    rgba(79, 187, 189, 0.3) 50%,
+    transparent 75%
+  );
+  transform: rotate(-15deg);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+}
+
+.header {
+  background: var(--white);
+  border-radius: 16px;
+  padding: 2rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 2px 12px rgba(29, 55, 97, 0.08);
+  border-left: 4px solid var(--zatca-blue-medium);
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  position: relative;
+}
+
+body[dir="rtl"] .header {
+  border-left: none;
+  border-right: 4px solid var(--zatca-blue-medium);
+}
+
+.logo-container {
+  flex-shrink: 0;
+}
+
+.logo-container img {
+  height: 80px;
+  width: auto;
+  object-fit: contain;
+}
+
+.header-content {
+  flex: 1;
+}
+
+.header h1 {
+  font-size: 1.5rem;
+  color: #0996D4;
+  font-weight: 700;
+  margin-bottom: 0.3rem;
+}
+
+.header .subtitle {
+  font-size: 0.875rem;
+  color: var(--zatca-gray-dark);
+}
+
+.lang-switcher {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  background: linear-gradient(135deg, #0996D4 0%, #4FBBBB 100%);
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(32, 83, 164, 0.3);
+}
+
+body[dir="rtl"] .lang-switcher {
+  right: auto;
+  left: 1rem;
+}
+
+.lang-switcher:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(32, 83, 164, 0.4);
+}
+
+.hero-section {
+  background: linear-gradient(135deg, #0996D4 0%, #4FBBBB 100%);
+  color: var(--white);
+  padding: 2.5rem 2rem;
+  border-radius: 16px;
+  margin-bottom: 2rem;
+  box-shadow: 0 4px 20px rgba(32, 83, 164, 0.2);
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+}
+
+.hero-section::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  right: -20%;
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+  border-radius: 50%;
+}
+
+.hero-section h2 {
+  font-size: 1.8rem;
+  font-weight: 700;
+  margin-bottom: 0.75rem;
+  position: relative;
+}
+
+.hero-section p {
+  font-size: 1rem;
+  opacity: 0.95;
+  line-height: 1.6;
+  position: relative;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.content-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.card {
+  background: var(--white);
+  padding: 2rem;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(29, 55, 97, 0.1);
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 25px rgba(29, 55, 97, 0.15);
+}
+
+.card-icon {
+  width: 60px;
+  height: 60px;
+  background: linear-gradient(135deg, #4fbdbd 0%, #62b34f 100%);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1.25rem;
+}
+
+.card-icon svg {
+  width: 32px;
+  height: 32px;
+  fill: white;
+}
+
+.card h3 {
+  color: var(--zatca-blue-dark);
+  font-size: 1.3rem;
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
+.card p {
+  color: var(--zatca-gray-dark);
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.card ul {
+  margin-top: 0.75rem;
+  padding-left: 1.25rem;
+  color: var(--zatca-gray-dark);
+}
+
+body[dir="rtl"] .card ul {
+  padding-left: 0;
+  padding-right: 1.25rem;
+}
+
+.card ul li {
+  margin-bottom: 0.5rem;
+}
+
+.full-width-card {
+  grid-column: 1 / -1;
+}
+
+.steps-container {
+  margin-top: 1.5rem;
+}
+
+.step {
+  background: #f8f9fb;
+  padding: 1.5rem;
+  border-radius: 12px;
+  margin-bottom: 1rem;
+  display: flex;
+  gap: 1.25rem;
+  align-items: start;
+  border-left: 5px solid var(--zatca-blue-light);
+  transition: all 0.3s;
+}
+
+body[dir="rtl"] .step {
+  border-left: none;
+  border-right: 5px solid var(--zatca-blue-light);
+}
+
+.step:hover {
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(29, 55, 97, 0.08);
+}
+
+.step-number {
+  width: 50px;
+  height: 50px;
+  background: linear-gradient(135deg, #2053a4 0%, #4fbdbd 100%);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.step-content h4 {
+  color: var(--zatca-blue-dark);
+  font-size: 1.1rem;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+.step-content p {
+  color: var(--zatca-gray-dark);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.decorative-line {
+  height: 4px;
+  background: linear-gradient(90deg, #2053a4 0%, #4fbdbd 50%, #62b34f 100%);
+  margin: 2.5rem 0;
+  border-radius: 2px;
+}
+
+.cta-section {
+  background: var(--white);
+  padding: 2.5rem 2rem;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(29, 55, 97, 0.1);
+  text-align: center;
+  margin-top: 2rem;
+}
+
+.cta-section h3 {
+  color: var(--zatca-blue-dark);
+  font-size: 1.6rem;
+  margin-bottom: 1rem;
+  font-weight: 700;
+}
+
+.cta-section p {
+  color: var(--zatca-gray-dark);
+  font-size: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.btn {
+  padding: 0.875rem 2rem;
+  background: linear-gradient(135deg, #0996D4 0%, #4FBBBB 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(32, 83, 164, 0.3);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(32, 83, 164, 0.4);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn svg {
+  width: 20px;
+  height: 20px;
+  fill: white;
+}
+
+@media (max-width: 768px) {
+  body {
+    padding: 1rem 0.5rem;
+  }
+
+  .header {
+    flex-direction: column;
+    text-align: center;
+    padding: 1.5rem;
+    padding-top: 3.5rem;
+  }
+
+  .logo-container img {
+    height: 110px;
+  }
+
+  .header h1 {
+    font-size: 1.3rem;
+  }
+
+  .hero-section {
+    padding: 2rem 1.5rem;
+  }
+
+  .hero-section h2 {
+    font-size: 1.4rem;
+  }
+
+  .content-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .card {
+    padding: 1.5rem;
+  }
+
+  .step {
+    flex-direction: column;
+  }
+
+  .cta-section {
+    padding: 2rem 1.5rem;
+  }
+}
+</style>
+</head>
+<body dir="ltr">
+<div class="container">
+  <div class="header">
+    <button class="lang-switcher" onclick="toggleLanguage()">العربية</button>
+    <div class="logo-container">
+      <img src="logo.png" alt="ZATCA Logo">
+    </div>
+    <div class="header-content">
+      <h1 data-en="OSINT Training Exercise" data-ar="تمرين التدريب على الاستخبارات مفتوحة المصدر">OSINT Training Exercise</h1>
+      <p class="subtitle" data-en="ZATCA Security Awareness Program" data-ar="برنامج التوعية الأمنية - هيئة الزكاة والضريبة والجمارك">ZATCA Security Awareness Program</p>
+    </div>
+  </div>
+
+  <div class="hero-section">
+    <h2 data-en="What Do They Know About You?" data-ar="ماذا يعرفون عنك؟">What Do They Know About You?</h2>
+    <p data-en="Enter your email to discover what public information is available about you online." data-ar="أدخل بريدك الإلكتروني لاكتشاف المعلومات العامة المتاحة عنك على الإنترنت.">Enter your email to discover what public information is available about you online.</p>
+  </div>
+
+  <div class="content-grid">
+    <div class="card">
+      <div class="card-icon">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+        </svg>
+      </div>
+      <h3 data-en="What is OSINT?" data-ar="ما هو OSINT؟">What is OSINT?</h3>
+      <p data-en="OSINT means collecting public information from the internet—like social media posts, websites, and online profiles—to learn about someone or something." data-ar="OSINT يعني جمع المعلومات العامة من الإنترنت - مثل منشورات وسائل التواصل الاجتماعي والمواقع الإلكترونية والملفات الشخصية - لمعرفة معلومات عن شخص أو شيء ما.">OSINT means collecting public information from the internet—like social media posts, websites, and online profiles—to learn about someone or something.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-icon">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z"/>
+        </svg>
+      </div>
+      <h3 data-en="Training Objective" data-ar="هدف التدريب">Training Objective</h3>
+      <p data-en="This exercise shows you what information about you is publicly visible online and helps you understand how to protect your digital privacy." data-ar="يوضح لك هذا التمرين المعلومات المتاحة عنك علنًا على الإنترنت ويساعدك على فهم كيفية حماية خصوصيتك الرقمية.">This exercise shows you what information about you is publicly visible online and helps you understand how to protect your digital privacy.</p>
+    </div>
+
+
+  </div>
+
+  <div class="decorative-line"></div>
+
+  <div class="cta-section">
+    <h3 data-en="Start Your OSINT Training" data-ar="ابدأ تدريب OSINT الخاص بك">Start Your OSINT Training</h3>
+    <p data-en="Access the interactive exercise and discover what information can be gathered from public sources" data-ar="الوصول إلى التمرين التفاعلي واكتشف المعلومات التي يمكن جمعها من المصادر العامة">Access the interactive exercise and discover what information can be gathered from public sources</p>
+    <a href="index.html" class="btn">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M8 5v14l11-7z"/>
+      </svg>
+      <span data-en="Go to Exercise" data-ar="انتقل إلى التمرين">Go to Exercise</span>
+    </a>
+  </div>
+</div>
+
+<script>
+let currentLang = 'en';
+
+function toggleLanguage() {
+  currentLang = currentLang === 'en' ? 'ar' : 'en';
+  const body = document.body;
+  const langBtn = document.querySelector('.lang-switcher');
+  
+  // Switch direction
+  body.setAttribute('dir', currentLang === 'ar' ? 'rtl' : 'ltr');
+  body.setAttribute('lang', currentLang);
+  
+  // Update button text
+  langBtn.textContent = currentLang === 'ar' ? 'English' : 'العربية';
+  
+  // Update all translatable elements
+  document.querySelectorAll('[data-en][data-ar]').forEach(element => {
+    const text = element.getAttribute(`data-${currentLang}`);
+    if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA') {
+      element.placeholder = text;
+    } else {
+      // Preserve HTML structure for elements with <strong> tags
+      if (element.querySelector('strong')) {
+        if (currentLang === 'ar') {
+          element.innerHTML = element.getAttribute('data-ar');
+        } else {
+          element.innerHTML = element.getAttribute('data-en');
+        }
+      } else {
+        element.textContent = text;
+      }
+    }
+  });
+}
+</script>
+</body>
+</html>
